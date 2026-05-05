@@ -1,0 +1,72 @@
+{% load static %}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PinkTheory | The Luxe Dress Boutique</title>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;1,600&family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'css/main_index.css' %}">
+
+</head>
+<body>
+
+    <nav>
+        <a href="#" class="logo">PinkTheory<span>.</span></a>
+        <ul class="nav-links">
+            <li><a href="#">Shop Dresses</a></li>
+            <li><a href="#">The Pink List</a></li>
+            <li><a href="#">About</a></li>
+        </ul>
+        <div class="auth-zone">
+            <a href="{% url 'user_login' %}" class="btn-login">Login</a>
+            <a href="{% url 'user_register' %}" class="btn-register">Register</a>
+        </div>
+    </nav>
+
+    <section class="hero">
+        <div class="hero-text-side">
+            <span>PinkTheory Signature</span>
+            <h1>The Art of <i>Pink</i></h1>
+            <p>Exclusive designs, elevated silhouettes, and dreamy fabrics—curated solely for the main character in you.</p>
+            <a href="#" class="cta-main">Shop Boutique</a>
+        </div>
+        <div class="hero-img-side">
+            </div>
+    </section>
+
+    <section class="categories">
+        <div class="section-header">
+            <h2>Shop the Aesthetic</h2>
+            <p>Curated dress styles for every occasion</p>
+        </div>
+        <div class="grid">
+            <div class="grid-item">
+                <div class="grid-img" style="background-image: url('https://images.unsplash.com/photo-1595777457583-95e059d581b8?auto=format&fit=crop&w=800');"></div>
+                <div class="grid-label">Cocktail Dreams</div>
+            </div>
+            <div class="grid-item">
+                <div class="grid-img" style="background-image: url('https://images.unsplash.com/photo-1515372039744-b8f02a3ae446?auto=format&fit=crop&w=800');"></div>
+                <div class="grid-label">Modern Muse</div>
+            </div>
+            <div class="grid-item">
+                <div class="grid-img" style="background-image: url('https://images.unsplash.com/photo-1566174053879-31528523f8ae?auto=format&fit=crop&w=800');"></div>
+                <div class="grid-label">Party Perfect</div>
+            </div>
+        </div>
+    </section>
+
+    <footer>
+        <div class="footer-content">
+            <p>&copy; 2026 PinkTheory. All Rights Reserved.</p>
+            <ul class="footer-links">
+                <li><a href="#">Privacy Policy</a></li>
+                <li><a href="#">Terms of Service</a></li>
+                <li><a href="#">FAQ</a></li>
+            </ul>
+        </div>
+    </footer>
+
+</body>
+</html>

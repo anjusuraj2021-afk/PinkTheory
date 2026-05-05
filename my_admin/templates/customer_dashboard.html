@@ -1,0 +1,335 @@
+
+<!DOCTYPE html>
+<html lang="en">
+{% load static %}
+<head>
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pink_Theory | Customer Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+
+    <style>
+        :root {
+            --primary-pink: #ff85a2;
+            --dark-pink: #f75c7e;
+            --light-pink: #fff0f3;
+            --sidebar-width: 260px;
+            --text-dark: #333;
+            --bg-gray: #f8f9fa;
+            --white: #ffffff;
+            --shadow: 0 4px 12px rgba(0,0,0,0.08);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Poppins', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-gray);
+            display: flex;
+        }
+
+        /* --- Sidebar --- */
+        #sidebar {
+            width: var(--sidebar-width);
+            height: 100vh;
+            background: var(--white);
+            border-right: 1px solid #eee;
+            position: fixed;
+            transition: all 0.3s;
+            z-index: 1000;
+        }
+
+        #sidebar.collapsed {
+            margin-left: calc(-1 * var(--sidebar-width));
+        }
+
+        .sidebar-header {
+            padding: 20px;
+            text-align: center;
+            border-bottom: 1px solid var(--light-pink);
+        }
+
+        .sidebar-header h2 {
+            color: var(--primary-pink);
+            font-weight: 600;
+            font-size: 1.5rem;
+        }
+
+        .sidebar-menu {
+            list-style: none;
+            padding: 20px 0;
+        }
+
+        .sidebar-menu li {
+            padding: 12px 25px;
+            cursor: pointer;
+            transition: 0.3s;
+            display: flex;
+            align-items: center;
+            color: #666;
+        }
+
+        .sidebar-menu li i {
+            margin-right: 15px;
+            width: 20px;
+        }
+
+        .sidebar-menu li:hover, .sidebar-menu li.active {
+            background: var(--light-pink);
+            color: var(--dark-pink);
+            border-right: 4px solid var(--dark-pink);
+        }
+
+        /* --- Main Content --- */
+        #main-content {
+            flex-grow: 1;
+            margin-left: var(--sidebar-width);
+            transition: all 0.3s;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        #main-content.expanded {
+            margin-left: 0;
+        }
+
+        /* --- Header --- */
+        header {
+            height: 70px;
+            background: var(--white);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 30px;
+            box-shadow: var(--shadow);
+        }
+
+        .search-bar {
+            background: #f1f1f1;
+            padding: 8px 15px;
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+        }
+
+        .search-bar input {
+            border: none;
+            background: none;
+            outline: none;
+            margin-left: 10px;
+            width: 250px;
+        }
+
+        .user-profile {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        /* --- Dashboard Grid --- */
+        .container {
+            padding: 30px;
+        }
+
+        .overview-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .card {
+            background: var(--white);
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: var(--shadow);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .card i {
+            font-size: 2rem;
+            color: var(--primary-pink);
+            opacity: 0.7;
+        }
+
+        .card h3 { font-size: 0.9rem; color: #888; }
+        .card p { font-size: 1.6rem; font-weight: 600; color: var(--text-dark); }
+
+        /* --- Tables --- */
+        .section-box {
+            background: var(--white);
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: var(--shadow);
+            margin-bottom: 30px;
+        }
+
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .btn-add {
+            background: var(--primary-pink);
+            color: white;
+            padding: 8px 20px;
+            border-radius: 8px;
+            border: none;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        .btn-add:hover { background: var(--dark-pink); }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        table th {
+            text-align: left;
+            padding: 12px;
+            border-bottom: 2px solid var(--light-pink);
+            color: #555;
+        }
+
+        table td {
+            padding: 12px;
+            border-bottom: 1px solid #eee;
+            font-size: 0.9rem;
+        }
+
+        tr:nth-child(even) { background-color: #fafafa; }
+
+        .status-pill {
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+        }
+
+        .status-shipped { background: #e3fcef; color: #00875a; }
+        .status-pending { background: #fff9db; color: #f08c00; }
+
+        .action-btns i {
+            margin-right: 10px;
+            cursor: pointer;
+            color: #888;
+        }
+        .action-btns i:hover { color: var(--dark-pink); }
+
+        /* --- Charts Area --- */
+        .charts-container {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 20px;
+        }
+
+        .bar-chart-placeholder {
+            height: 200px;
+            display: flex;
+            align-items: flex-end;
+            gap: 15px;
+            padding-top: 20px;
+        }
+
+        .bar {
+            flex: 1;
+            background: var(--primary-pink);
+            border-radius: 4px 4px 0 0;
+            position: relative;
+        }
+
+        .bar::after {
+            content: attr(data-label);
+            position: absolute;
+            bottom: -25px;
+            font-size: 0.7rem;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+
+        /* --- Modal --- */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 2000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            width: 500px;
+        }
+
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; margin-bottom: 5px; font-size: 0.9rem; }
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+        }
+
+        footer {
+            margin-top: auto;
+            text-align: center;
+            padding: 20px;
+            color: #888;
+            font-size: 0.85rem;
+        }
+
+        /* --- Mobile Responsiveness --- */
+        @media (max-width: 992px) {
+            #sidebar { margin-left: -260px; }
+            #sidebar.active { margin-left: 0; }
+            #main-content { margin-left: 0; }
+            .charts-container { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+<table class="styled-table">
+    <thead>
+        <tr>
+            <th>Username</th>
+            <th>Email</th>
+            <th>MobileNumber</th>
+            <th>AlternateNumber</th>
+            <th>Address</th>
+            <th>Pincode</th>
+        </tr>
+    </thead>
+
+    <tbody>
+        {% for c in customer %}
+        <tr>
+            <td>{{ c.user.username }}</td>
+            <td>{{ c.user.email }}</td>
+            <td>{{ c.phone_number }}</td>
+            <td>{{ c.alt_number }}</td>
+            <td>{{ c.address }}</td>
+            <td>{{ c.pincode }}</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+</body>
+</html>

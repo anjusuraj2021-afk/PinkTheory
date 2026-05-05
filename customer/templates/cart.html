@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pink Theory | My Cart</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        body { font-family: 'Poppins', sans-serif; }
+
+        /* ─── Glass card ─────────────────────────────────────── */
+        .glass-card {
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 192, 203, 0.25);
+        }
+
+        /* ─── Scroll-reveal: start hidden ───────────────────── */
+        .reveal {
+            opacity: 0;
+            transform: translateY(28px);
+            /*
+              Only animate opacity + transform — GPU composited,
+              zero layout reflow, no jank even on mobile.
+            */
+            transition: opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+                        transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .reveal.is-visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Stagger siblings via CSS custom property set by JS */
+        .reveal { transition-delay: var(--reveal-delay, 0ms); }
+
+        /* ─── Cart item card ─────────────────────────────────── */
+        .cart-item {
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+                        box-shadow 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .cart-item:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 28px -6px rgba(244, 114, 182, 0.18);
+        }
+
+        /* ─── Product image ──────────────────────────────────── */
+        .product-img-wrap {
+            /* Reserve space before image loads — prevents layout shift */
+            aspect-ratio: 1 / 1;
+            overflow: hidden;
+            border-radius: 1rem;
+            background: #FDF0F3;
+            flex-shrink: 0;
+        }
+        .product-img-wrap img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+            will-change: transform; /* hint to browser: promote to own layer */
+        }
+        .product-img-wrap:hover img {
+            transform: scale(1.07);
+        }
+
+        /* ─── Qty controls ───────────────────────────────────── */
+        .qty-pill {
+            display: inline-flex;
+            align-items: center;
+            background: #F9F1F3;
+            border: 1px solid rgba(244, 114, 182, 0.2);
+            border-radius: 9999px;
+            overflow: hidden;
+        }
+        .qty-btn {
+            padding: 0.5rem 0.85rem;
+            font-size: 0.7rem;
+            color: #9CA3AF;
+            transition: background 0.15s, color 0.15s, transform 0.1s;
+            cursor: pointer;
+            border: none;
+            background: transparent;
+        }
+        .qty-btn:hover { background: rgba(244, 114, 182, 0.12); color: #F472B6; }
+        .qty-btn:active { transform: scale(0.88); }
+        .qty-val {
+            padding: 0 0.85rem;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: #1F2937;
+            min-width: 2rem;
+            text-align: center;
+            /* Transition the number change visually */
+            transition: transform 0.15s, opacity 0.15s;
+        }
+        .qty-val.bump {
+            transform: scale(1.3);
+            opacity: 0.6;
+        }
+
+        /* ─── Gradients ──────────────────────────────────────── */
+        .pink-gradient {
+            background: linear-gradient(135deg, #F9A8D4 0%, #EC4899 100%);
+        }
+        .price-chip {
+            background: linear-gradient(135deg, #FFF0F5 0%, #FCE7F3 100%);
+        }
+
+        /* ─── Checkout button ────────────────────────────────── */
+        .checkout-btn {
+            transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1),
+                        box-shadow 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .checkout-btn:hover {
+            transform: translateY(-2px) scale(1.015);
+            box-shadow: 0 16px 32px -8px rgba(236, 72, 153, 0.4);
+        }
+        .checkout-btn:active { transform: scale(0.975); }
+
+        /* ─── Remove button ──────────────────────────────────── */
+        .remove-btn {
+            transition: background 0.2s, color 0.2s, transform 0.15s;
+        }
+        .remove-btn:hover { background: #FEE2E2; color: #EF4444; }
+        .remove-btn:active { transform: scale(0.9); }
+
+        /* ─── Item removal animation ─────────────────────────── */
+        .cart-item.removing {
+            opacity: 0;
+            transform: translateX(40px) scale(0.96);
+            transition: opacity 0.3s ease, transform 0.3s ease;
+            pointer-events: none;
+        }
+
+        /* ─── Toast notifications ────────────────────────────── */
+        #toast-container {
+            position: fixed;
+            top: 5.5rem;
+            right: 1.25rem;
+            z-index: 200;
+            display: flex;
+            flex-direction: column;
+            gap: 0.6rem;
+        }
+        .toast {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            padding: 0.8rem 1.1rem;
+            border-radius: 1rem;
+            background: rgba(255,255,255,0.92);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 192, 203, 0.3);
+            border-left: 3px solid #F472B6;
+            box-shadow: 0 8px 24px -4px rgba(244,114,182,0.18);
+            font-size: 0.82rem;
+            font-weight: 500;
+            color: #9D174D;
+            min-width: 230px;
+            max-width: 320px;
+            opacity: 0;
+            transform: translateX(20px);
+            transition: opacity 0.35s ease, transform 0.35s ease;
+        }
+        .toast.show { opacity: 1; transform: translateX(0); }
+        .toast.hide { opacity: 0; transform: translateX(20px); }
+
+        /* ─── Total pulse on update ──────────────────────────── */
+        @keyframes totalPulse {
+            0%   { transform: scale(1); }
+            40%  { transform: scale(1.08); color: #EC4899; }
+            100% { transform: scale(1); }
+        }
+        .total-pulse { animation: totalPulse 0.4s cubic-bezier(0.4, 0, 0.2, 1); }
+
+        /* ─── Summary card shine border ──────────────────────── */
+        .summary-card {
+            background: rgba(255,255,255,0.88);
+            backdrop-filter: blur(14px);
+            border-radius: 2rem;
+            border: 1px solid rgba(255,255,255,0.9);
+            box-shadow: 0 4px 32px -8px rgba(244,114,182,0.12),
+                        inset 0 1px 0 rgba(255,255,255,0.7);
+        }
+
+        /* ─── Scrollbar ──────────────────────────────────────── */
+        ::-webkit-scrollbar { width: 7px; }
+        ::-webkit-scrollbar-track { background: #FFF5F6; }
+        ::-webkit-scrollbar-thumb { background: #FBCFE8; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #F9A8D4; }
+    </style>
+</head>
+<body class="bg-[#FFF5F6] min-h-screen">
+
+    <!-- ── Nav ─────────────────────────────────────────────── -->
+    <nav class="bg-white/80 backdrop-blur-md sticky top-0 z-50 border-b border-pink-100">
+        <div class="container mx-auto px-6 py-4 flex justify-between items-center">
+            <a href="{% url 'customer_home_page' %}" class="text-2xl font-bold tracking-tighter text-pink-500">
+                PINK <span class="text-gray-800">THEORY</span>
+            </a>
+            <div class="relative group cursor-pointer">
+                <i class="fas fa-shopping-bag text-2xl text-gray-700 group-hover:text-pink-500 transition-colors"></i>
+                <span id="nav-count"
+                      class="absolute -top-2 -right-2 bg-pink-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">
+                    {{ my_cart|length }}
+                </span>
+            </div>
+        </div>
+    </nav>
+
+    <!-- ── Toast container ─────────────────────────────────── -->
+    <div id="toast-container" aria-live="polite"></div>
+
+    <div class="container mx-auto px-4 py-12 max-w-6xl">
+
+        <!-- ── Django messages (server-side) ─────────────────── -->
+        {% if messages %}
+        <div id="server-messages" class="fixed top-24 right-5 z-[100] space-y-3">
+            {% for message in messages %}
+            <div class="flex items-center p-4 rounded-2xl shadow-xl glass-card border-l-4
+                {% if message.tags == 'success' %}border-pink-400 text-pink-800{% else %}border-gray-400 text-gray-800{% endif %}
+                min-w-[300px] opacity-0 translate-x-4 transition-all duration-500">
+                <i class="fas {% if message.tags == 'success' %}fa-check-circle{% else %}fa-info-circle{% endif %} mr-3 text-sm"></i>
+                <span class="text-sm font-medium">{{ message }}</span>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <!-- ── Page header ────────────────────────────────────── -->
+        <header class="mb-10 reveal">
+            <p class="text-pink-400 text-sm font-semibold uppercase tracking-widest mb-1">Your Selection</p>
+            <h1 class="text-4xl font-bold text-gray-900 leading-tight">Boutique Bag
+                <span class="text-pink-400">({{ my_cart|length }})</span>
+            </h1>
+            <p class="text-gray-400 mt-1 text-sm">Handpicked style, curated just for you.</p>
+        </header>
+
+        {% if my_cart %}
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-10">
+
+            <!-- ── Cart items ─────────────────────────────────── -->
+            <div class="lg:col-span-2 space-y-5" id="cart-list">
+                {% for item in my_cart %}
+                <div class="cart-item reveal glass-card rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row items-center gap-5"
+                     data-item-id="{{ item.id }}"
+                     data-unit-price="{{ item.product.price }}">
+
+                    <!-- Image — aspect-ratio reserved to prevent layout shift -->
+                    <div class="product-img-wrap w-full sm:w-28">
+                        <img
+                            src="{{ item.product.image.url }}"
+                            alt="{{ item.product.product_name }}"
+                            width="112" height="112"
+                            {% if not forloop.first %}loading="lazy"{% else %}fetchpriority="high"{% endif %}
+                        >
+                    </div>
+
+                    <!-- Info -->
+                    <div class="flex-grow text-center sm:text-left w-full">
+                        <h3 class="text-base font-semibold text-gray-800 mb-1 leading-snug">
+                            {{ item.product.product_name }}
+                        </h3>
+                        <span class="inline-block px-3 py-0.5 bg-pink-50 text-pink-500 text-[11px] font-bold rounded-full uppercase tracking-wider mb-4">
+                            Size: {{ item.product.size|default:"Standard" }}
+                        </span>
+
+                        <div class="flex flex-wrap items-center justify-center sm:justify-start gap-4">
+
+                            <!-- Qty pill -->
+                            <div class="qty-pill" role="group" aria-label="Quantity">
+                                <button class="qty-btn" aria-label="Decrease"
+                                        onclick="updateQty({{ item.id }}, -1)">
+                                    <i class="fas fa-minus"></i>
+                                </button>
+                                <span class="qty-val" id="qty-{{ item.id }}">{{ item.quantity }}</span>
+                                <button class="qty-btn" aria-label="Increase"
+                                        onclick="updateQty({{ item.id }}, 1)">
+                                    <i class="fas fa-plus"></i>
+                                </button>
+                            </div>
+
+                            <!-- Price chip — updates without reload -->
+                            <div class="price-chip px-4 py-1.5 rounded-full">
+                                <span class="text-base font-bold text-gray-800"
+                                      id="price-{{ item.id }}">₹{{ item.price|floatformat:2 }}</span>
+                            </div>
+
+                        </div>
+                    </div>
+
+                    <!-- Remove -->
+                    <div class="flex-shrink-0">
+                        <form action="{% url 'delete_cart_item' item.id %}" method="POST"
+                              onsubmit="return handleRemove(event, {{ item.id }}, this);">
+                            {% csrf_token %}
+                            <button type="submit"
+                                    class="remove-btn w-10 h-10 flex items-center justify-center rounded-full bg-red-50 text-red-300"
+                                    title="Remove item">
+                                <i class="fas fa-trash-alt text-sm"></i>
+                            </button>
+                        </form>
+                    </div>
+
+                </div>
+                {% endfor %}
+
+                <div class="pt-2 reveal">
+                    <a href="{% url 'customer_home_page' %}" class="inline-flex items-center text-pink-400 font-semibold hover:text-pink-500 transition group text-sm">
+                        <i class="fas fa-chevron-left mr-2 transition-transform group-hover:-translate-x-1 text-xs"></i>
+                        Continue Shopping
+                    </a>
+                </div>
+            </div>
+
+            <!-- ── Order summary ──────────────────────────────── -->
+            <div class="lg:col-span-1">
+                <div class="summary-card p-8 sticky top-24 reveal">
+
+                    <h2 class="text-xl font-bold text-gray-800 mb-6 flex items-center gap-2">
+                        <i class="fas fa-receipt text-pink-300 text-base"></i>
+                        Order Summary
+                    </h2>
+
+                    <div class="space-y-4 mb-6">
+                        <div class="flex justify-between text-sm text-gray-500">
+                            <span>Bag Total</span>
+                            <span class="font-semibold text-gray-800" id="bag-total">₹{{ cart_total|floatformat:2 }}</span>
+                        </div>
+                        <div class="flex justify-between text-sm text-gray-500">
+                            <span>Delivery</span>
+                            <span class="text-[11px] font-bold text-green-600 bg-green-50 px-2 py-1 rounded-full uppercase tracking-wider">Free</span>
+                        </div>
+                        <div class="flex justify-between text-sm text-gray-500">
+                            <span>Discount</span>
+                            <span class="font-semibold text-green-500">—</span>
+                        </div>
+                    </div>
+
+                    <div class="border-t border-pink-100 pt-5 mb-7 flex justify-between items-center">
+                        <span class="text-sm font-bold text-gray-700">Grand Total</span>
+                        <span class="text-2xl font-extrabold text-pink-500" id="grand-total">₹{{ cart_total|floatformat:2 }}</span>
+                    </div>
+
+                    <button class="checkout-btn w-full pink-gradient text-white py-4 rounded-xl font-bold text-base shadow-md flex items-center justify-center gap-3">
+
+                        <i class="fas fa-arrow-right text-sm"></i>
+                        <a href="{% url 'payment' %}">Proceed to Checkout</a>
+                    </button>
+
+
+                    <!-- Trust badges -->
+                    <div class="mt-6 flex items-center justify-center gap-4 text-gray-300 text-xs">
+                        <span class="flex items-center gap-1"><i class="fas fa-lock text-[10px]"></i> SSL Secure</span>
+                        <span class="w-px h-3 bg-gray-200"></span>
+                        <span class="flex items-center gap-1"><i class="fas fa-shield-alt text-[10px]"></i> Safe Payment</span>
+                        <span class="w-px h-3 bg-gray-200"></span>
+                        <span class="flex items-center gap-1"><i class="fas fa-undo text-[10px]"></i> Easy Returns</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {% else %}
+        <!-- ── Empty state ─────────────────────────────────────── -->
+        <div class="reveal flex flex-col items-center justify-center py-24 px-6 text-center">
+            <div class="relative mb-10">
+                <div class="w-48 h-48 bg-white rounded-full flex items-center justify-center shadow-inner border border-pink-50">
+                    <i class="fas fa-shopping-bag text-7xl text-pink-100"></i>
+                </div>
+                <div class="absolute top-1 right-1 text-4xl animate-bounce">💕</div>
+            </div>
+            <h2 class="text-3xl font-bold text-gray-800 mb-3">Your cart is feeling lonely</h2>
+            <p class="text-gray-400 max-w-xs mb-12 text-base leading-relaxed">
+                Your favorites are waiting. Let's fill this bag with some Pink Theory magic!
+            </p>
+            <a href="{% url 'customer_home_page' %}" class="pink-gradient text-white px-12 py-4 rounded-2xl font-bold text-lg shadow-xl hover:scale-105 transition-transform active:scale-95">
+                Start Shopping
+            </a>
+        </div>
+        {% endif %}
+    </div>
+
+    <script>
+    /* ──────────────────────────────────────────────────────────
+       1. SCROLL-REVEAL via IntersectionObserver
+       ────────────────────────────────────────────────────────── */
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+                entry.target.classList.add('is-visible');
+                observer.unobserve(entry.target); // fire once, then stop
+            }
+        });
+    }, { threshold: 0.12 });
+
+    // Stagger cart items by index * 80ms
+    document.querySelectorAll('.cart-item.reveal').forEach((el, i) => {
+        el.style.setProperty('--reveal-delay', `${i * 80}ms`);
+    });
+
+    // Observe all reveal elements
+    document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+
+    /* ──────────────────────────────────────────────────────────
+       2. SERVER-SIDE MESSAGE AUTO-DISMISS
+       ────────────────────────────────────────────────────────── */
+    document.addEventListener('DOMContentLoaded', () => {
+        const msgs = document.querySelectorAll('#server-messages > div');
+        msgs.forEach((msg, i) => {
+            // Stagger entry
+            setTimeout(() => {
+                msg.classList.remove('opacity-0', 'translate-x-4');
+            }, i * 120);
+            // Auto-dismiss
+            setTimeout(() => {
+                msg.style.opacity = '0';
+                msg.style.transform = 'translateX(16px)';
+                setTimeout(() => msg.remove(), 500);
+            }, 4000 + i * 120);
+        });
+    });
+
+
+    /* ──────────────────────────────────────────────────────────
+       3. TOAST NOTIFICATION SYSTEM
+       ────────────────────────────────────────────────────────── */
+    function showToast(message, type = 'success') {
+        const container = document.getElementById('toast-container');
+        const toast = document.createElement('div');
+        toast.className = 'toast';
+        const icon = type === 'success' ? 'fa-check-circle' : 'fa-exclamation-circle';
+        toast.innerHTML = `<i class="fas ${icon} text-pink-400 text-sm"></i> ${message}`;
+        container.appendChild(toast);
+
+        // Animate in
+        requestAnimationFrame(() => {
+            requestAnimationFrame(() => toast.classList.add('show'));
+        });
+
+        // Auto-dismiss after 3s
+        setTimeout(() => {
+            toast.classList.replace('show', 'hide');
+            setTimeout(() => toast.remove(), 400);
+        }, 3000);
+    }
+
+
+    /* ──────────────────────────────────────────────────────────
+       4. QUANTITY UPDATE — no page reload
+       Keys: update DOM directly, animate the number, pulse total.
+       ────────────────────────────────────────────────────────── */
+    async function updateQty(cartItemId, change) {
+        const qtySpan  = document.getElementById(`qty-${cartItemId}`);
+        const priceSpan = document.getElementById(`price-${cartItemId}`);
+        const itemEl   = document.querySelector(`[data-item-id="${cartItemId}"]`);
+
+        let currentQty = parseInt(qtySpan.textContent);
+        let newQty = Math.max(1, currentQty + change);
+        if (newQty === currentQty) return;
+
+        // Optimistic UI: animate number immediately
+        qtySpan.classList.add('bump');
+        setTimeout(() => qtySpan.classList.remove('bump'), 180);
+
+        try {
+            const response = await fetch("{% url 'update_cart_qty' %}", {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': '{{ csrf_token }}',
+                },
+                body: JSON.stringify({ cart_item_id: cartItemId, quantity: newQty }),
+            });
+
+            const data = await response.json();
+
+            if (data.status === 'success') {
+                // Update qty
+                qtySpan.textContent = data.quantity;
+
+                // Update this item's line price
+                const unitPrice = parseFloat(itemEl.dataset.unitPrice);
+                priceSpan.textContent = `₹${(unitPrice * data.quantity).toFixed(2)}`;
+
+                // Update both total fields + pulse animation
+                const totalStr = `₹${parseFloat(data.cart_total).toFixed(2)}`;
+                ['bag-total', 'grand-total'].forEach(id => {
+                    const el = document.getElementById(id);
+                    if (el) {
+                        el.textContent = totalStr;
+                        el.classList.remove('total-pulse');
+                        void el.offsetWidth; // force reflow to restart animation
+                        el.classList.add('total-pulse');
+                        el.addEventListener('animationend', () =>
+                            el.classList.remove('total-pulse'), { once: true });
+                    }
+                });
+
+                showToast('Quantity updated');
+            } else {
+                showToast(data.message || 'Could not update quantity', 'error');
+                qtySpan.textContent = currentQty; // revert
+            }
+        } catch (err) {
+            console.error(err);
+            showToast('Network error — please try again', 'error');
+            qtySpan.textContent = currentQty;
+        }
+    }
+
+
+    /* ──────────────────────────────────────────────────────────
+       5. ITEM REMOVAL — animate out, then submit form
+       ────────────────────────────────────────────────────────── */
+    function handleRemove(event, cartItemId, form) {
+        event.preventDefault();
+
+        const itemEl = document.querySelector(`[data-item-id="${cartItemId}"]`);
+
+        // Animate out first
+        itemEl.classList.add('removing');
+
+        setTimeout(() => {
+            // After animation, set height to 0 to collapse the gap smoothly
+            itemEl.style.height = itemEl.offsetHeight + 'px';
+            itemEl.style.overflow = 'hidden';
+            itemEl.style.transition = 'height 0.3s ease, margin 0.3s ease, padding 0.3s ease';
+            // Use rAF to ensure height is set before transitioning to 0
+            requestAnimationFrame(() => {
+                requestAnimationFrame(() => {
+                    itemEl.style.height = '0';
+                    itemEl.style.marginBottom = '0';
+                    itemEl.style.paddingTop = '0';
+                    itemEl.style.paddingBottom = '0';
+                });
+            });
+            // Submit form after collapse
+            setTimeout(() => form.submit(), 320);
+        }, 300);
+
+        return false;
+    }
+    </script>
+</body>
+</html>
+

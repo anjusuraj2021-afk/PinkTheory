@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Title</title>
+</head>
+<body>
+<h2>{{ product.name }}</h2>
+
+<img src="{{ product.image.url }}" width="300">
+
+<p><strong>Price:</strong> {{ product.price }}</p>
+<p><strong>Size:</strong> {{ product.size }}</p>
+<p><strong>Description:</strong> {{ product.description }}</p>
+
+<button onclick="history.back()">Back</button>
+</body>
+</html>

@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pink_Theory | Admin Product Manager</title>
+
+    <style>
+        /* --- PINK THEORY BRAND THEME --- */
+        :root {
+            --primary-pink: #ff85a2;
+            --soft-pink: #fdf0f4;
+            --dark-pink: #d81b60;
+            --text-gray: #4a4a4a;
+            --bg-light: #fff9fb;
+            --white: #ffffff;
+            --shadow: 0 10px 20px rgba(255, 133, 162, 0.1);
+        }
+
+        * {
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-light);
+            color: var(--text-gray);
+            margin: 0;
+            padding: 40px 20px;
+        }
+
+        .container {
+            max-width: 1100px;
+            margin: 0 auto;
+        }
+
+        /* --- HEADER SECTION --- */
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 40px;
+        }
+
+        header h1 {
+            font-size: 2rem;
+            color: var(--dark-pink);
+            letter-spacing: -1px;
+            margin: 0;
+        }
+
+        .btn-add {
+            background-color: var(--primary-pink);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 50px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 10px rgba(255, 133, 162, 0.3);
+            text-decoration: none;
+        }
+
+        .btn-add:hover {
+            background-color: var(--dark-pink);
+            transform: translateY(-2px);
+        }
+
+        /* --- PRODUCT GRID --- */
+        .product-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 30px;
+        }
+
+        .product-card {
+            background: var(--white);
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--soft-pink);
+            transition: transform 0.3s ease;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .product-card:hover {
+            transform: translateY(-8px);
+        }
+
+        .product-card img {
+            width: 100%;
+            height: 280px;
+            object-fit: cover;
+        }
+
+        .product-details {
+            padding: 20px;
+            flex-grow: 1;
+        }
+
+        .product-details h3 {
+            margin: 0 0 10px 0;
+            color: #333;
+            font-size: 1.2rem;
+        }
+
+        .price-tag {
+            color: var(--dark-pink);
+            font-weight: 700;
+            font-size: 1.2rem;
+            margin-bottom: 10px;
+        }
+
+        .meta-info {
+            font-size: 0.9rem;
+            color: #777;
+            margin: 5px 0;
+        }
+
+        .meta-info b {
+            color: var(--text-gray);
+        }
+
+        /* --- ACTION BUTTONS --- */
+        .actions {
+            display: flex;
+            padding: 15px 20px 20px;
+            gap: 10px;
+        }
+
+        .btn-action {
+            flex: 1;
+            padding: 10px;
+            border-radius: 10px;
+            text-align: center;
+            text-decoration: none;
+            font-size: 0.9rem;
+            font-weight: 600;
+            transition: 0.2s;
+        }
+
+        .edit-link {
+            background-color: var(--soft-pink);
+            color: var(--dark-pink);
+        }
+
+        .edit-link:hover {
+            background-color: #f8bbd0;
+        }
+
+        .delete-link {
+            background-color: #fff1f0;
+            color: #f44336;
+        }
+
+        .delete-link:hover {
+            background-color: #ffccc7;
+        }
+
+        /* --- EMPTY STATE --- */
+        .no-products {
+            grid-column: 1 / -1;
+            text-align: center;
+            padding: 100px 0;
+            background: var(--white);
+            border-radius: 20px;
+            border: 2px dashed var(--primary-pink);
+        }
+
+        .no-products h2 {
+            color: var(--primary-pink);
+            font-weight: 300;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>Pink_Theory <span style="font-weight: 300;">Admin</span></h1>
+        <a href="{% url 'add_products' %}" class="btn-add">+ Add New Product</a>
+    </header>
+
+    <div class="product-grid">
+        {% if dress %}
+            {% for product in dress %}
+            <div class="product-card">
+                <img src="{{ product.image.url }}" alt="{{ product.product_name }}">
+
+                <div class="product-details">
+                    <div class="price-tag">${{ product.price }}</div>
+                    <h3>{{ product.product_name }}</h3>
+                    <p class="meta-info"><b>Size:</b> {{ product.size }}</p>
+                    <p class="meta-info">{{ product.description|truncatechars:80 }}</p>
+                </div>
+
+                <div class="actions">
+                    <a href="{% url 'edit_products' product.id %}" class="btn-action edit-link">Edit</a>
+                    <a href="{% url 'delete_products' product.id %}"
+                       class="btn-action delete-link"
+                       onclick="return confirm('Are you sure you want to delete this product?')">
+                       Delete
+                    </a>
+                </div>
+            </div>
+            {% endfor %}
+        {% else %}
+            <div class="no-products">
+                <h2>No products found in the database.</h2>
+                <p>Start your collection by clicking the Add button above.</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+    <button type="button" onclick="history.back()">Back</button>
+
+</body>
+</html>
